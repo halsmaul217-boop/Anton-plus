@@ -1,0 +1,255 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LernWelt – Mathe & Deutsch</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:#eef3ff;color:#24304a;
+}
+header{
+ background:#6546d9;color:white;padding:25px;
+ text-align:center;
+}
+header h1{margin:0;font-size:32px}
+nav{
+ display:flex;justify-content:center;gap:12px;
+ padding:18px;flex-wrap:wrap;
+}
+button{
+ border:0;border-radius:12px;padding:13px 20px;
+ background:#6546d9;color:white;font-size:16px;
+ cursor:pointer;
+}
+button:hover{opacity:.85}
+.container{max-width:900px;margin:auto;padding:20px}
+.card{
+ background:white;padding:22px;border-radius:18px;
+ margin:15px 0;box-shadow:0 4px 15px #0001;
+}
+.coins{font-size:23px;font-weight:bold;color:#d99b00}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:15px}
+.task{font-size:25px;font-weight:bold;margin:25px 0}
+input{
+ padding:14px;font-size:19px;width:100%;
+ border:2px solid #ddd;border-radius:10px;
+}
+.hidden{display:none}
+.small{color:#777}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🌍 LernWelt</h1>
+<p>Mathe und Deutsch spielerisch lernen!</p>
+</header>
+
+<nav>
+<button onclick="home()">🏠 Start</button>
+<button onclick="subject('Mathe')">📐 Mathe</button>
+<button onclick="subject('Deutsch')">📚 Deutsch</button>
+</nav>
+
+<div class="container">
+
+<div class="card">
+<h2>👋 Willkommen bei LernWelt!</h2>
+<p>Erledige Aufgaben und sammle Münzen!</p>
+<div class="coins">🪙 <span id="coins">0</span> Münzen</div>
+<p>⭐ Level: <span id="level">1</span></p>
+</div>
+
+<div id="home">
+<div class="grid">
+<div class="card">
+<h2>📐 Mathe</h2>
+<p>Plus, Minus, Mal, Geteilt und Geometrie.</p>
+<button onclick="subject('Mathe')">Mathe starten</button>
+</div>
+<div class="card">
+<h2>📚 Deutsch</h2>
+<p>Rechtschreibung, Grammatik und Schreiben.</p>
+<button onclick="subject('Deutsch')">Deutsch starten</button>
+</div>
+</div>
+</div>
+
+<div id="topics" class="hidden">
+<div class="card">
+<h2 id="subjectTitle"></h2>
+<div id="topicButtons" class="grid"></div>
+</div>
+</div>
+
+<div id="exercise" class="hidden">
+<div class="card">
+<h2 id="topicTitle"></h2>
+<p>Aufgabe <span id="step">1</span> von 10</p>
+<div class="task" id="question"></div>
+<input id="answer" placeholder="Deine Antwort">
+<br><br>
+<button onclick="check()">Antwort prüfen</button>
+<p id="feedback"></p>
+</div>
+</div>
+
+</div>
+
+<script>
+let coins=Number(localStorage.getItem("lernCoins")||0);
+let currentSubject="";
+let currentTopic="";
+let step=0;
+let correct=0;
+let answer="";
+let questions=[];
+
+const topics={
+Mathe:[
+"Plusaufgaben","Minusaufgaben","Malaufgaben",
+"Geteiltaufgaben","Geometrie"
+],
+Deutsch:[
+"Rechtschreibung","Grammatik","Wörter schreiben",
+"Sätze bilden","Lesen"
+]
+};
+
+function update(){
+document.getElementById("coins").textContent=coins;
+document.getElementById("level").textContent=
+Math.floor(coins/50)+1;
+localStorage.setItem("lernCoins",coins);
+}
+
+function hideAll(){
+["home","topics","exercise"].forEach(id=>
+document.getElementById(id).classList.add("hidden"));
+}
+
+function home(){
+hideAll();
+document.getElementById("home").classList.remove("hidden");
+}
+
+function subject(s){
+currentSubject=s;
+hideAll();
+document.getElementById("topics").classList.remove("hidden");
+document.getElementById("subjectTitle").textContent=s+" – Themen";
+let html="";
+topics[s].forEach(t=>{
+html+=`<div class="card">
+<h3>${t}</h3>
+<button onclick="start('${t}')">Aufgaben starten</button>
+</div>`;
+});
+document.getElementById("topicButtons").innerHTML=html;
+}
+
+function start(topic){
+currentTopic=topic;
+step=0;
+correct=0;
+questions=makeQuestions(topic);
+hideAll();
+document.getElementById("exercise").classList.remove("hidden");
+document.getElementById("topicTitle").textContent=topic;
+showQuestion();
+}
+
+function makeQuestions(topic){
+let list=[];
+for(let i=0;i<10;i++){
+let a=Math.floor(Math.random()*10)+1;
+let b=Math.floor(Math.random()*10)+1;
+let q="",ans="";
+if(topic==="Plusaufgaben"){
+q=`${a} + ${b} = ?`;ans=a+b;
+}else if(topic==="Minusaufgaben"){
+let x=Math.max(a,b),y=Math.min(a,b);
+q=`${x} - ${y} = ?`;ans=x-y;
+}else if(topic==="Malaufgaben"){
+q=`${a} × ${b} = ?`;ans=a*b;
+}else if(topic==="Geteiltaufgaben"){
+let x=a*b;q=`${x} ÷ ${a} = ?`;ans=b;
+}else if(topic==="Geometrie"){
+let shapes=[
+["Wie viele Seiten hat ein Dreieck?",3],
+["Wie viele Ecken hat ein Quadrat?",4],
+["Wie viele Seiten hat ein Fünfeck?",5],
+["Wie viele rechte Winkel hat ein Rechteck?",4]
+];
+let s=shapes[i%shapes.length];q=s[0];ans=s[1];
+}else if(topic==="Rechtschreibung"){
+let words=[["Hund","Hund"],["Schule","Schule"],
+["Apfel","Apfel"],["Blume","Blume"]];
+let w=words[i%words.length];q=`Schreibe das Wort: ${w[0]}`;ans=w[1];
+}else if(topic==="Grammatik"){
+let qs=[
+["Was ist ein Namenwort in: Der Hund bellt?","Hund"],
+["Was ist das Verb in: Mia spielt?","spielt"],
+["Was ist das Namenwort in: Das Haus ist groß?","Haus"]
+];
+let x=qs[i%qs.length];q=x[0];ans=x[1];
+}else if(topic==="Wörter schreiben"){
+let x=["Katze","Schmetterling","Fahrrad","Schule"];
+q=`Schreibe: ${x[i%4]}`;ans=x[i%4];
+}else if(topic==="Sätze bilden"){
+q="Schreibe einen Satz mit dem Wort Schule.";ans="frei";
+}else{
+q="Wie nennt man die Person, die ein Buch schreibt?";ans="Autor";
+}
+list.push({q,ans:String(ans).toLowerCase()});
+}
+return list;
+}
+
+function showQuestion(){
+let q=questions[step];
+document.getElementById("step").textContent=step+1;
+document.getElementById("question").textContent=q.q;
+document.getElementById("answer").value="";
+document.getElementById("feedback").textContent="";
+}
+
+function check(){
+let value=document.getElementById("answer").value.trim().toLowerCase();
+let q=questions[step];
+let feedback=document.getElementById("feedback");
+
+if(!value){feedback.textContent="Bitte gib eine Antwort ein.";return;}
+
+let right=q.ans==="frei" ? value.length>5 : value===q.ans;
+
+if(right){
+coins+=5;
+correct++;
+feedback.textContent="🎉 Richtig! Du bekommst 5 Münzen!";
+}else{
+feedback.textContent="Noch nicht richtig. Die richtige Antwort ist: "+q.ans;
+}
+update();
+
+setTimeout(()=>{
+step++;
+if(step<10){
+showQuestion();
+}else{
+hideAll();
+document.getElementById("home").classList.remove("hidden");
+alert("Geschafft! Du hast "+correct+" von 10 Aufgaben richtig gelöst!");
+}
+},1500);
+}
+
+update();
+home();
+</script>
+</body>
+</html>
